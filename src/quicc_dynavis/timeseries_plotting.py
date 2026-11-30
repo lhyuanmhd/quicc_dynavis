@@ -113,7 +113,7 @@ def create_dipolarity_figure():
         gridspec_kw={"height_ratios": [1.05, 1.0, 1.15]},
     )
     fig.subplots_adjust(
-        left=0.11, right=0.88, bottom=0.09, top=0.93, hspace=0.10
+        left=0.11, right=0.88, bottom=0.09, top=0.93, hspace=0.075
     )
     return fig, tuple(axes_array[:, 0])
 
@@ -247,22 +247,21 @@ def plot_magnetic_kinetic_energy_panel(
         lw=1.20,
         label=r"$\mathcal{E}_{\rm kin}$",
     )
-    # ax.set_title(
-    #     rf"$E: {data.Ek:.1e}, Ra: {data.Ra:.2e}, "
-    #     rf"q: {data.q:.2f}, "
-    #     rf"(N,L,M): ({data.N},{data.L},{data.M})$"
-    # )
-
-    E_eta = data.Ek / data.Pm
-
-    ax.set_title(
-        rf"$E={data.Ek:.1e},\ "
-        rf"Ra={data.Ra:.1e},\ "
-        rf"q={data.q:.2f},\ "
-        rf"E_\eta={E_eta:.2e}$",
-        fontsize=13,
-        pad=8,
-    )
+    # Keep E_eta in the stand-alone figure title; the shared parameters
+    # can instead be moved into the caption of a multi-case publication plot.
+    pm = getattr(data, "Pm", None)
+    if pm is not None and float(pm) > 0:
+        e_eta = data.Ek / float(pm)
+        title = (
+            rf"$E={data.Ek:.1e},\quad Ra={data.Ra:.1e},\quad "
+            rf"q={data.q:.2f},\quad E_\eta={e_eta:.2e}$"
+        )
+    else:
+        title = (
+            rf"$E={data.Ek:.1e},\quad Ra={data.Ra:.1e},\quad "
+            rf"q={data.q:.2f}$"
+        )
+    ax.set_title(title, fontsize=13, pad=8)
     ax.set_ylabel("Energy density")
     ax.set_yscale("log")
     ax.set_xlim(time_limits)
@@ -394,9 +393,9 @@ def plot_dipolarity_tilt_panel(
         tilt, = ax_tilt.plot(
             data.tdip,
             diagnostics.dipole_angle,
-            color="0.20",  # dark gray, distinct from the red dipolarity
-            alpha=0.82,
-            lw=1.00,
+            color=DEFAULT_COLORS["dipole_angle"],  # medium gray
+            alpha=0.85,
+            lw=1.45,
             label=r"$\theta$",
             zorder=3,
         )
@@ -412,8 +411,10 @@ def plot_dipolarity_tilt_panel(
         ax.set_xlabel("Time")
     if lines:
         ax.legend(
-            handles=lines, loc="upper center", ncol=2,
-            frameon=False, fontsize=11, columnspacing=1.5,
+            handles=lines, loc="upper left", ncol=2,
+            bbox_to_anchor=(0.01, 0.99),
+            frameon=False, fontsize=10, columnspacing=1.2,
+            handlelength=1.7, borderaxespad=0.2,
         )
     return ax_tilt
 
@@ -446,7 +447,7 @@ def plot_dipole_components_panel(
         ax.semilogy(
             data.tdip,
             ed_amp,
-            label=r"$\sqrt{\left(g_1^1\right)^2+\left(h_1^1\right)^2}$",
+            label=r"$D_{\rm eq}$",
             linestyle="--",
             linewidth=1.5,
         )
@@ -463,7 +464,11 @@ def plot_dipole_components_panel(
     if set_xlabel:
         ax.set_xlabel("Time")
 
-    ax.legend()
+    # D_eq = sqrt((g_1^1)^2 + (h_1^1)^2).
+    ax.legend(
+        loc="lower left", ncol=2, frameon=False, fontsize=10,
+        columnspacing=1.2, handlelength=1.8,
+    )
 
 def plot_equatorial_dipole_orientation_panel(
     ax: Axes,
