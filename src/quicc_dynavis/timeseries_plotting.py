@@ -247,10 +247,21 @@ def plot_magnetic_kinetic_energy_panel(
         lw=1.20,
         label=r"$\mathcal{E}_{\rm kin}$",
     )
+    # ax.set_title(
+    #     rf"$E: {data.Ek:.1e}, Ra: {data.Ra:.2e}, "
+    #     rf"q: {data.q:.2f}, "
+    #     rf"(N,L,M): ({data.N},{data.L},{data.M})$"
+    # )
+
+    E_eta = data.Ek / data.Pm
+
     ax.set_title(
-        rf"$E: {data.Ek:.1e}, Ra: {data.Ra:.2e}, "
-        rf"q: {data.q:.2f}, "
-        rf"(N,L,M): ({data.N},{data.L},{data.M})$"
+        rf"$E={data.Ek:.1e},\ "
+        rf"Ra={data.Ra:.1e},\ "
+        rf"q={data.q:.2f},\ "
+        rf"E_\eta={E_eta:.2e}$",
+        fontsize=13,
+        pad=8,
     )
     ax.set_ylabel("Energy density")
     ax.set_yscale("log")
