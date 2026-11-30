@@ -237,6 +237,42 @@ def plot_magnetic_energy_panel(
 
     ax.legend()
 
+
+from matplotlib.ticker import FixedLocator, FuncFormatter, NullFormatter
+
+
+def set_sparse_log_ticks(ax, max_ticks=4):
+    """Automatically select sparse, readable ticks on a log y-axis."""
+    ymin, ymax = ax.get_ylim()
+
+    if ymin <= 0 or ymax <= ymin:
+        return
+
+    exponents = range(
+        int(np.floor(np.log10(ymin))),
+        int(np.ceil(np.log10(ymax))) + 1,
+    )
+
+    candidates = sorted(
+        m * 10.0**n
+        for n in exponents
+        for m in (1, 2, 5)
+        if ymin <= m * 10.0**n <= ymax
+    )
+
+    if len(candidates) > max_ticks:
+        indices = np.linspace(
+            0, len(candidates) - 1, max_ticks
+        ).round().astype(int)
+        candidates = [candidates[i] for i in indices]
+
+    ax.yaxis.set_major_locator(FixedLocator(candidates))
+    ax.yaxis.set_major_formatter(
+        FuncFormatter(lambda x, pos: f"{x:.3g}")
+    )
+    ax.yaxis.set_minor_formatter(NullFormatter())
+
+
 def plot_magnetic_kinetic_energy_panel(
     ax: Axes,
     data: TimeseriesData,
@@ -283,6 +319,8 @@ def plot_magnetic_kinetic_energy_panel(
     ax.set_xlim(time_limits)
     if ylim is not None:
         ax.set_ylim(ylim)
+
+    set_sparse_log_ticks(ax, max_ticks=4)
     ax.legend(loc="upper right", ncol=2, frameon=False, fontsize=11)
 
 
