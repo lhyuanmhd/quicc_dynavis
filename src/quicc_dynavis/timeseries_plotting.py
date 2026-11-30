@@ -103,17 +103,33 @@ def create_dipolarity_figure():
     """
     plt.close("all")
 
+    # fig, axes_array = plt.subplots(
+    #     3,
+    #     1,
+    #     figsize=(10, 8.1),
+    #     sharex=True,
+    #     dpi=180,
+    #     squeeze=False,
+    #     gridspec_kw={"height_ratios": [1.05, 1.0, 1.15]},
+    # )
+    # fig.subplots_adjust(
+    #     left=0.11, right=0.88, bottom=0.09, top=0.93, hspace=0.075
+    # )
+
     fig, axes_array = plt.subplots(
-        3,
-        1,
-        figsize=(10, 8.1),
+        3, 1,
+        figsize=(10, 6.2),
         sharex=True,
         dpi=180,
         squeeze=False,
-        gridspec_kw={"height_ratios": [1.05, 1.0, 1.15]},
     )
+
     fig.subplots_adjust(
-        left=0.11, right=0.88, bottom=0.09, top=0.93, hspace=0.075
+        left=0.11,
+        right=0.89,    # 留出 theta 右侧 y-axis
+        top=0.92,
+        bottom=0.11,
+        hspace=0.12,
     )
     return fig, tuple(axes_array[:, 0])
 
