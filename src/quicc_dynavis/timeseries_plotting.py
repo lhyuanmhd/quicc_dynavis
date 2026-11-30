@@ -96,21 +96,35 @@ def create_timeseries_figure(
 
 
 def create_dipolarity_figure():
-    """Create the compact magnetic-energy and dipole diagnostics figure."""
+    """Create the three-panel energy/dipole plot for reversal analysis.
+
+    Panels: kinetic + magnetic energy, dipole components, and
+    dipolarity + dipole tilt (dual y axes).
+    """
     plt.close("all")
 
     fig, axes_array = plt.subplots(
-        4,
+        3,
         1,
-        figsize=(10, 9),
-        #figsize=(12, 9),
+        figsize=(10, 8.1),
         sharex=True,
         dpi=180,
         squeeze=False,
+        gridspec_kw={"height_ratios": [1.05, 1.0, 1.15]},
     )
+    fig.subplots_adjust(
+        left=0.11, right=0.88, bottom=0.09, top=0.93, hspace=0.10
+    )
+    return fig, tuple(axes_array[:, 0])
 
-    axes = tuple(axes_array[:, 0])
-    return fig, axes
+
+def create_dipolarity_figure_four_panel():
+    """Retain the original four-panel layout for optional reuse."""
+    plt.close("all")
+    fig, axes_array = plt.subplots(
+        4, 1, figsize=(10, 9), sharex=True, dpi=180, squeeze=False,
+    )
+    return fig, tuple(axes_array[:, 0])
 
 def create_equatorial_dipole_figure():
     """Create the equatorial-dipole evolution figure."""
@@ -207,6 +221,45 @@ def plot_magnetic_energy_panel(
 
     ax.legend()
 
+def plot_magnetic_kinetic_energy_panel(
+    ax: Axes,
+    data: TimeseriesData,
+    diagnostics: DynamoDiagnostics,
+    time_limits: tuple[float, float],
+    ylim=None,
+) -> None:
+    """Plot magnetic and physical kinetic energies on one logarithmic axis.
+
+    Use the same kinetic-energy diagnostic as the existing kinetic panel,
+    rather than re-scaling the stored kinetic energy a second time.
+    """
+    ax.plot(
+        data.tmag,
+        data.mag_total,
+        color=DEFAULT_COLORS["magnetic"],
+        lw=1.25,
+        label=r"$\mathcal{E}_{\rm mag}$",
+    )
+    ax.plot(
+        data.tkin,
+        diagnostics.physical_kinetic_energy,
+        color=DEFAULT_COLORS["kinetic"],
+        lw=1.20,
+        label=r"$\mathcal{E}_{\rm kin}$",
+    )
+    ax.set_title(
+        rf"$E: {data.Ek:.1e}, Ra: {data.Ra:.2e}, "
+        rf"q: {data.q:.2f}, "
+        rf"(N,L,M): ({data.N},{data.L},{data.M})$"
+    )
+    ax.set_ylabel("Energy density")
+    ax.set_yscale("log")
+    ax.set_xlim(time_limits)
+    if ylim is not None:
+        ax.set_ylim(ylim)
+    ax.legend(loc="upper right", ncol=2, frameon=False, fontsize=11)
+
+
 def plot_magnetic_thermal_panel(
     ax: Axes,
     data: TimeseriesData,
@@ -294,6 +347,65 @@ def plot_dipole_angle_panel(
         ax.set_xlabel("Time")
 
     ax.legend()
+
+def plot_dipolarity_tilt_panel(
+    ax: Axes,
+    data: TimeseriesData,
+    diagnostics: DynamoDiagnostics,
+    time_limits: tuple[float, float],
+    *,
+    set_xlabel: bool = True,
+) -> Axes:
+    """Overlay dipolarity (left) and tilt in degrees (right).
+
+    The fixed 0--1 and 0--180 scales prevent the twin axes from changing
+    their visual correspondence between simulation cases.
+    """
+    lines = []
+    if len(data.tdip) and len(data.fdip):
+        line, = ax.plot(
+            data.tdip,
+            data.fdip,
+            color=DEFAULT_COLORS["dipolarity"],
+            alpha=0.50,
+            lw=1.15,
+            label=r"$f_{\mathrm{dip}}$",
+            zorder=2,
+        )
+        lines.append(line)
+    ax.set_ylabel(r"$f_{\mathrm{dip}}$")
+    ax.set_ylim(0, 1)
+    ax.set_yticks([0, 0.25, 0.5, 0.75, 1.0])
+    ax.set_xlim(time_limits)
+
+    ax_tilt = ax.twinx()
+    if len(data.tdip) and len(diagnostics.dipole_angle):
+        tilt, = ax_tilt.plot(
+            data.tdip,
+            diagnostics.dipole_angle,
+            color="0.20",  # dark gray, distinct from the red dipolarity
+            alpha=0.82,
+            lw=1.00,
+            label=r"$\theta$",
+            zorder=3,
+        )
+        lines.append(tilt)
+    ax_tilt.axhline(90, color="0.4", lw=0.9, ls="--", alpha=0.5, zorder=0)
+    ax_tilt.set_ylabel(r"$\theta$ (deg)")
+    ax_tilt.set_ylim(0, 180)
+    ax_tilt.set_yticks([0, 90, 180])
+    ax_tilt.set_xlim(time_limits)
+    ax_tilt.grid(False)
+
+    if set_xlabel:
+        ax.set_xlabel("Time")
+    if lines:
+        ax.legend(
+            handles=lines, loc="upper center", ncol=2,
+            frameon=False, fontsize=11, columnspacing=1.5,
+        )
+    return ax_tilt
+
 
 def plot_dipole_components_panel(
     ax: Axes,
@@ -632,43 +744,6 @@ def populate_timeseries_figure(
 
 
 
-# def populate_dipolarity_figure(
-#     axes: Sequence[Axes],
-#     data: TimeseriesData,
-#     diagnostics: DynamoDiagnostics,
-#     time_limits: tuple[float, float],
-#     ylim=None,
-# ) -> None:
-#     """Populate the compact magnetic-energy and dipole figure."""
-#     if len(axes) != 3:
-#         raise ValueError(
-#             f"Expected 3 axes, received {len(axes)}"
-#         )
-
-#     plot_magnetic_energy_panel(
-#         axes[0],
-#         data,
-#         diagnostics,
-#         time_limits,
-#         ylim=ylim,
-#     )
-
-#     plot_dipolarity_panel(
-#         axes[1],
-#         data,
-#         time_limits,
-#         ylabel=r"$f_{\mathrm{dip}}$",
-#     )
-
-#     plot_dipole_angle_panel(
-#         axes[2],
-#         data,
-#         diagnostics,
-#         time_limits,
-#         set_xlabel=True,
-#         ylabel=r"$\theta$ (deg)",
-#     )
-
 def populate_dipolarity_figure(
     axes: Sequence[Axes],
     data: TimeseriesData,
@@ -676,40 +751,42 @@ def populate_dipolarity_figure(
     time_limits: tuple[float, float],
     ylim=None,
 ) -> None:
-    """Populate the compact magnetic-energy and dipole figure."""
-    if len(axes) != 4:
-        raise ValueError(
-            f"Expected 4 axes, received {len(axes)}"
-        )
+    """Populate compact 3-panel plot: energies, dipoles, dipolarity + tilt."""
+    if len(axes) != 3:
+        raise ValueError(f"Expected 3 axes, received {len(axes)}")
 
-    plot_magnetic_energy_panel(
-        axes[0],
-        data,
-        diagnostics,
-        time_limits,
-        ylim=ylim,
+    plot_magnetic_kinetic_energy_panel(
+        axes[0], data, diagnostics, time_limits, ylim=ylim,
     )
-
-    plot_dipolarity_panel(
-        axes[1],
-        data,
-        time_limits,
-        ylabel=r"$f_{\mathrm{dip}}$",
-    )
-
     plot_dipole_components_panel(
-        axes[2],
-        data,
-        time_limits,
-        set_xlabel=False,
+        axes[1], data, time_limits, set_xlabel=False,
+    )
+    plot_dipolarity_tilt_panel(
+        axes[2], data, diagnostics, time_limits, set_xlabel=True,
     )
 
+
+def populate_dipolarity_figure_four_panel(
+    axes: Sequence[Axes],
+    data: TimeseriesData,
+    diagnostics: DynamoDiagnostics,
+    time_limits: tuple[float, float],
+    ylim=None,
+) -> None:
+    """Retain the original four-panel population routine for reuse."""
+    if len(axes) != 4:
+        raise ValueError(f"Expected 4 axes, received {len(axes)}")
+    plot_magnetic_energy_panel(
+        axes[0], data, diagnostics, time_limits, ylim=ylim,
+    )
+    plot_dipolarity_panel(
+        axes[1], data, time_limits, ylabel=r"$f_{\mathrm{dip}}$",
+    )
+    plot_dipole_components_panel(
+        axes[2], data, time_limits, set_xlabel=False,
+    )
     plot_dipole_angle_panel(
-        axes[3],
-        data,
-        diagnostics,
-        time_limits,
-        set_xlabel=True,
+        axes[3], data, diagnostics, time_limits, set_xlabel=True,
         ylabel=r"$\theta$ (deg)",
     )
 

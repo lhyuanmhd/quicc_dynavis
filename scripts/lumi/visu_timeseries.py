@@ -30,6 +30,14 @@ def parse_args() -> argparse.Namespace:
         default=".",
         help="Simulation case directory (default: current directory)",
     )
+    parser.add_argument(
+        "--dipolarity-only",
+        action="store_true",
+        help=(
+            "Generate only the compact three-panel dynamo/reversal figure "
+            "(energies, dipole components, dipolarity + tilt)."
+        ),
+    )
     return parser.parse_args()
 
 
@@ -74,24 +82,33 @@ def main() -> None:
     fig_dir = case_dir / "figures"
     fig_dir.mkdir(parents=True, exist_ok=True)
 
-    plot_timeseries(
-        folderFile=str(case_dir),
-        save_dir=str(fig_dir),
-        show=False,
-    )
+    # The compact dipolarity plot is configured by create_dipolarity_figure()
+    # and populate_dipolarity_figure() in quicc_dynavis/timeseries_plotting.py.
+    # plot_timeseries_dipolarity() continues to handle reading and saving.
+    if not args.dipolarity_only:
+        plot_timeseries(
+            folderFile=str(case_dir),
+            save_dir=str(fig_dir),
+            show=False,
+        )
+
     plot_timeseries_dipolarity(
         folderFile=str(case_dir),
         save_dir=str(fig_dir),
         show=False,
     )
 
-    plot_timeseries_equatorial_dipole(
-        folderFile=str(case_dir),
-        save_dir=str(fig_dir),
-        show=False,
-    )
+    if not args.dipolarity_only:
+        plot_timeseries_equatorial_dipole(
+            folderFile=str(case_dir),
+            save_dir=str(fig_dir),
+            show=False,
+        )
 
     print(f"[OK] Time-series figures saved under {fig_dir}")
+
+    if args.dipolarity_only:
+        return
 
     diag_dir = case_dir / "diagnostics"
     diag_dir.mkdir(parents=True, exist_ok=True)
