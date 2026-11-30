@@ -437,19 +437,39 @@ def plot_dipole_components_panel(
     ):
         ed_amp = np.sqrt(data.g11**2 + data.h11**2)
 
+        # ax.semilogy(
+        #     data.tdip,
+        #     abs(data.g10),
+        #     label=r"$|g_1^0|$",
+        #     alpha=0.7,
+        # )
+
+        # ax.semilogy(
+        #     data.tdip,
+        #     ed_amp,
+        #     label=r"$D_{\rm eq}$",
+        #     linestyle="--",
+        #     linewidth=1.5,
+        # )
+
         ax.semilogy(
             data.tdip,
-            abs(data.g10),
+            np.abs(data.g10),
+            color="#236A9F",
+            linewidth=1.3,
+            alpha=0.9,
             label=r"$|g_1^0|$",
-            alpha=0.7,
         )
 
         ax.semilogy(
             data.tdip,
             ed_amp,
-            label=r"$D_{\rm eq}$",
+            color="#8C579C",
             linestyle="--",
-            linewidth=1.5,
+            linewidth=1.3,
+            alpha=0.9,
+            #label=r"$D_{\rm eq}$",
+            label=r"$\sqrt{(g_1^1)^2+(h_1^1)^2}$",
         )
 
     ax.axhline(
