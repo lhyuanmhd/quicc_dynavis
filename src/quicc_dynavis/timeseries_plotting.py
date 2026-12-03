@@ -36,7 +36,7 @@ plt.rcParams.update({
     "axes.titlesize": 18,
     "xtick.labelsize": 18,
     "ytick.labelsize": 18,
-    "legend.fontsize": 17,
+    "legend.fontsize": 15,
 })
 
 fig, axes_array = plt.subplots(
@@ -53,7 +53,7 @@ DEFAULT_COLORS = {
     "kinetic": "royalblue",
     "magnetic": "darkorange",
     "dipolarity": "red",
-    "dipole_angle": "gray",
+    "dipole_angle": "k",#"gray",
     "nusselt": "purple",
     "temperature": "brown",
     "viscous": "teal",
@@ -335,14 +335,15 @@ def plot_magnetic_kinetic_energy_panel(
             rf"q={data.q:.2f}$"
         )
     ax.set_title(title, fontsize=13, pad=8)
-    ax.set_ylabel("Energy density")
+    #ax.set_ylabel("Energy density")
+    ax.set_ylabel(r"$\mathcal{E}$", fontsize=16)
     ax.set_yscale("log")
     ax.set_xlim(time_limits)
     if ylim is not None:
         ax.set_ylim(ylim)
 
     set_sparse_log_ticks(ax, max_ticks=4)
-    ax.legend(loc="upper right", ncol=2, frameon=False, fontsize=11)
+    ax.legend(loc="upper right", ncol=2, frameon=False)
 
 
 def plot_magnetic_thermal_panel(
@@ -452,7 +453,7 @@ def plot_dipolarity_tilt_panel(
             data.tdip,
             data.fdip,
             color=DEFAULT_COLORS["dipolarity"],
-            alpha=0.50,
+            alpha=0.70,
             lw=1.15,
             label=r"$f_{\mathrm{dip}}$",
             zorder=2,
@@ -488,7 +489,7 @@ def plot_dipolarity_tilt_panel(
         ax.legend(
             handles=lines, loc="upper left", ncol=2,
             bbox_to_anchor=(0.01, 0.99),
-            frameon=False, fontsize=10, columnspacing=1.2,
+            frameon=False, columnspacing=1.2,
             handlelength=1.7, borderaxespad=0.2,
         )
     return ax_tilt
@@ -500,7 +501,7 @@ def plot_dipole_components_panel(
     time_limits: tuple[float, float],
     *,
     set_xlabel: bool,
-    ylabel: str = "Dipole amplitude",
+    ylabel: str = "Dipole",
 ) -> None:
     """Plot axial and equatorial dipole Gauss coefficients."""
 
@@ -561,7 +562,7 @@ def plot_dipole_components_panel(
 
     # D_eq = sqrt((g_1^1)^2 + (h_1^1)^2).
     ax.legend(
-        loc="lower left", ncol=2, frameon=False, fontsize=10,
+        loc="lower left", ncol=2, frameon=False,
         columnspacing=1.2, handlelength=1.8,
     )
 
