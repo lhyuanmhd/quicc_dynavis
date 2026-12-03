@@ -344,7 +344,7 @@ def plot_magnetic_kinetic_energy_panel(
 
     set_sparse_log_ticks(ax, max_ticks=4)
     #ax.legend(loc="upper right", ncol=2, frameon=False)
-    ax.legend(loc="upper right",ncol=2,frameon=True,facecolor="white",edgecolor="none",framealpha=0.8,)
+    ax.legend(loc="upper right",ncol=2,frameon=True,facecolor="white",edgecolor="none",framealpha=0.65)
 
 
 
