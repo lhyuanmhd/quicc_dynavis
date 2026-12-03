@@ -343,7 +343,9 @@ def plot_magnetic_kinetic_energy_panel(
         ax.set_ylim(ylim)
 
     set_sparse_log_ticks(ax, max_ticks=4)
-    ax.legend(loc="upper right", ncol=2, frameon=False)
+    #ax.legend(loc="upper right", ncol=2, frameon=False)
+    ax.legend(loc="upper right",ncol=2,frameon=True,facecolor="white",edgecolor="none",framealpha=0.8,)
+
 
 
 def plot_magnetic_thermal_panel(
@@ -453,7 +455,7 @@ def plot_dipolarity_tilt_panel(
             data.tdip,
             data.fdip,
             color=DEFAULT_COLORS["dipolarity"],
-            alpha=0.70,
+            alpha=0.65,
             lw=1.15,
             label=r"$f_{\mathrm{dip}}$",
             zorder=2,
@@ -470,7 +472,7 @@ def plot_dipolarity_tilt_panel(
             data.tdip,
             diagnostics.dipole_angle,
             color=DEFAULT_COLORS["dipole_angle"],  # medium gray
-            alpha=0.85,
+            alpha=0.8,
             lw=1.45,
             label=r"$\theta$",
             zorder=3,
@@ -512,21 +514,6 @@ def plot_dipole_components_panel(
         and len(data.h11) > 0
     ):
         ed_amp = np.sqrt(data.g11**2 + data.h11**2)
-
-        # ax.semilogy(
-        #     data.tdip,
-        #     abs(data.g10),
-        #     label=r"$|g_1^0|$",
-        #     alpha=0.7,
-        # )
-
-        # ax.semilogy(
-        #     data.tdip,
-        #     ed_amp,
-        #     label=r"$D_{\rm eq}$",
-        #     linestyle="--",
-        #     linewidth=1.5,
-        # )
 
         ax.semilogy(
             data.tdip,
