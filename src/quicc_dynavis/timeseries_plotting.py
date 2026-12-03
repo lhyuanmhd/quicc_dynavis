@@ -13,18 +13,39 @@ from .timeseries_diagnostics import DynamoDiagnostics, HydroDiagnostics
 
 import matplotlib.pyplot as plt
 
+# plt.rcParams.update({
+#     "font.family": "serif",
+#     "font.serif": ["Times New Roman", "Times", "DejaVu Serif"],
+#     "mathtext.fontset": "stix",
+
+#     "font.size": 14,
+#     "axes.labelsize": 14,
+#     "axes.titlesize": 14,
+#     "xtick.labelsize": 14,
+#     "ytick.labelsize": 14,
+#     "legend.fontsize": 14,
+# })
+
 plt.rcParams.update({
     "font.family": "serif",
     "font.serif": ["Times New Roman", "Times", "DejaVu Serif"],
     "mathtext.fontset": "stix",
 
-    "font.size": 14,
-    "axes.labelsize": 14,
-    "axes.titlesize": 14,
-    "xtick.labelsize": 14,
-    "ytick.labelsize": 14,
-    "legend.fontsize": 14,
+    "font.size": 18,
+    "axes.labelsize": 18,
+    "axes.titlesize": 18,
+    "xtick.labelsize": 18,
+    "ytick.labelsize": 18,
+    "legend.fontsize": 17,
 })
+
+fig, axes_array = plt.subplots(
+    3, 1,
+    figsize=(12.2, 6.2),
+    sharex=True,
+    dpi=180,
+    squeeze=False,
+)
 
 
 
