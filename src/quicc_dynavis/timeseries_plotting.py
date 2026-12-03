@@ -118,7 +118,7 @@ def create_dipolarity_figure():
 
     fig, axes_array = plt.subplots(
         3, 1,
-        figsize=(10, 6.2),
+        figsize=(12.2, 6.2),
         sharex=True,
         dpi=180,
         squeeze=False,
