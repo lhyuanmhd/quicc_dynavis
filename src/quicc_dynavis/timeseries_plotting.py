@@ -1028,7 +1028,7 @@ def plot_phase_space(cases, *, labels=None, color_by="density", bins=100,
             )
             densities.append(density)
         norm = Normalize(0, max(density.max() for density in densities))
-        cmap, color_label = "viridis", "Time-weighted probability density"
+        cmap, color_label = "viridis", "Time-weighted density"
     else:
         values = [getattr(case, color_by) for case in cases]
         finite = [value[np.isfinite(value)] for value in values]
@@ -1072,11 +1072,12 @@ def plot_phase_space(cases, *, labels=None, color_by="density", bins=100,
             artist = ax.scatter(case.x[points], case.dipolarity[points],
                                 c=values[index][points], s=6, linewidths=0,
                                 cmap=cmap, norm=norm, rasterized=True, zorder=3)
-        for edge in (0.25, 0.40):
-            ax.axvline(edge, color="0.45", linestyle="--", linewidth=0.8)
+        ax.axvline(0.40, color="0.45", linestyle="--", linewidth=0.8)
         ax.set(xlabel=r"$Ro\,E^{-1/3}$", xlim=(xmin, xmax), ylim=(ymin, ymax))
         if labels is not None:
             ax.set_title(labels[index])
-    axes[0].set_ylabel(r"Dipolarity $f_{\mathrm{dip}}$")
-    fig.colorbar(artist, ax=axes, label=color_label)
+    axes[0].set_ylabel(r"$f_{\mathrm{dip}}$")
+    colorbar = fig.colorbar(artist, ax=axes)
+    colorbar.set_label(color_label, fontsize=15)
+    colorbar.ax.tick_params(labelsize=14)
     return fig, axes
