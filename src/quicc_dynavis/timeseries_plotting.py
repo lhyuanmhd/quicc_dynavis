@@ -984,3 +984,99 @@ def populate_hydro_timeseries_figure(
             data,
             time_limits,
         )
+
+
+def plot_phase_space(cases, *, labels=None, color_by="density", bins=100,
+                     max_points=20_000, axes=None):
+    """Plot one PhaseSpaceData object or a sequence of cases on shared axes.
+
+    color_by is "density", "g10", "tilt", or "time". Density uses every sample
+    with positive time weight. Scatter plots select points across elapsed time
+    and share a color scale across cases. Optionally supply one Axes per case.
+    Returns (figure, data axes).
+    """
+    from matplotlib.colors import Normalize
+
+    from .timeseries_diagnostics import PhaseSpaceData
+
+    if isinstance(cases, PhaseSpaceData):
+        cases = [cases]
+    else:
+        cases = list(cases)
+    if not cases or (labels is not None and len(labels) != len(cases)):
+        raise ValueError("Provide at least one case and one label per case if using labels")
+    if color_by not in ("density", "g10", "tilt", "time"):
+        raise ValueError("color_by must be density, g10, tilt, or time")
+    if bins < 1 or max_points < 2:
+        raise ValueError("bins must be positive and max_points must be at least two")
+
+    xmin = min(0.25, *(case.x.min() for case in cases))
+    xmax = max(0.40, *(case.x.max() for case in cases))
+    ymin = min(0.0, *(case.dipolarity.min() for case in cases))
+    ymax = max(1.0, *(case.dipolarity.max() for case in cases))
+
+    if color_by == "density":
+        xedges = np.linspace(xmin, xmax, bins + 1)
+        yedges = np.linspace(ymin, ymax, bins + 1)
+        densities = []
+        for case in cases:
+            if case.time_weights.sum() <= 0:
+                raise ValueError("Density requires at least one valid time interval per case")
+            density, _, _ = np.histogram2d(
+                case.x, case.dipolarity, bins=(xedges, yedges),
+                weights=case.time_weights, density=True,
+            )
+            densities.append(density)
+        norm = Normalize(0, max(density.max() for density in densities))
+        cmap, color_label = "viridis", "Time-weighted probability density"
+    else:
+        values = [getattr(case, color_by) for case in cases]
+        finite = [value[np.isfinite(value)] for value in values]
+        finite = [value for value in finite if value.size]
+        if not finite:
+            raise ValueError(f"No finite values for {color_by}")
+        if color_by == "g10":
+            bound = max(np.abs(value).max() for value in finite) or 1.0
+            norm, cmap, color_label = Normalize(-bound, bound), "RdBu_r", r"$g_{10}$"
+        elif color_by == "tilt":
+            norm, cmap, color_label = Normalize(0, 180), "viridis", "Dipole tilt (°)"
+        else:
+            norms = (min(value.min() for value in finite), max(value.max() for value in finite))
+            norm, cmap, color_label = Normalize(*norms), "viridis", "Simulation time"
+
+    if axes is None:
+        fig, grid = plt.subplots(
+            1, len(cases), sharex=True, sharey=True, squeeze=False,
+            figsize=(5.4 * len(cases) + 0.6, 4.6), layout="constrained",
+        )
+        axes = grid[0]
+    else:
+        axes = np.atleast_1d(axes).ravel()
+        if len(axes) != len(cases):
+            raise ValueError("Provide one Axes per case")
+        fig = axes[0].figure
+        if any(ax.figure is not fig for ax in axes):
+            raise ValueError("All axes must belong to the same figure")
+    for index, (ax, case) in enumerate(zip(axes, cases)):
+        ax.axvspan(0.25, 0.40, color="0.75", alpha=0.25, zorder=2)
+        if color_by == "density":
+            density = np.ma.masked_equal(densities[index].T, 0)
+            artist = ax.pcolormesh(xedges, yedges, density, cmap=cmap, norm=norm,
+                                   rasterized=True)
+        else:
+            points = np.flatnonzero(np.isfinite(values[index]))
+            if points.size > max_points:
+                time = case.time[points]
+                target = np.linspace(time[0], time[-1], max_points)
+                points = points[np.unique(np.searchsorted(time, target))]
+            artist = ax.scatter(case.x[points], case.dipolarity[points],
+                                c=values[index][points], s=6, linewidths=0,
+                                cmap=cmap, norm=norm, rasterized=True, zorder=3)
+        for edge in (0.25, 0.40):
+            ax.axvline(edge, color="0.45", linestyle="--", linewidth=0.8)
+        ax.set(xlabel=r"$Ro\,E^{-1/3}$", xlim=(xmin, xmax), ylim=(ymin, ymax))
+        if labels is not None:
+            ax.set_title(labels[index])
+    axes[0].set_ylabel(r"Dipolarity $f_{\mathrm{dip}}$")
+    fig.colorbar(artist, ax=axes, label=color_label)
+    return fig, axes

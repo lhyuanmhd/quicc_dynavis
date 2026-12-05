@@ -543,3 +543,124 @@ def print_hydro_diagnostics(
         "Viscous dissipation = "
         f"{diagnostics.mean_viscous_dissipation:.2e}"
     )
+
+@dataclass(frozen=True)
+class PhaseSpaceData:
+    """Instantaneous diagnostics aligned to the dipolarity timestamps."""
+
+    time: np.ndarray
+    x: np.ndarray
+    dipolarity: np.ndarray
+    g10: np.ndarray
+    tilt: np.ndarray
+    time_weights: np.ndarray
+
+
+def compute_phase_space(tkin, kinetic_energy_raw, tdip, fdip, g10, g11, h11,
+                        *, Ek, Pm, time_window=None, max_gap=None):
+    """Compute X = Ro Ek**(-1/3) at dipolarity times, without extrapolation.
+
+    Times must be finite and strictly increasing. Time weights are trapezoidal
+    weights over the retained samples. max_gap, in simulation time units,
+    excludes interpolation across longer kinetic gaps and weighting across
+    longer gaps in the aligned series.
+    """
+    if not (np.isfinite(Ek) and np.isfinite(Pm) and Ek > 0 and Pm > 0):
+        raise ValueError("Ek and Pm must be finite and positive")
+    if max_gap is not None and not (np.isfinite(max_gap) and max_gap > 0):
+        raise ValueError("max_gap must be finite and positive")
+
+    tkin, energy, tdip, fdip, g10, g11, h11 = (
+        np.asarray(values, dtype=float)
+        for values in (tkin, kinetic_energy_raw, tdip, fdip, g10, g11, h11)
+    )
+    for time in (tkin, tdip):
+        if (time.ndim != 1 or time.size == 0 or not np.all(np.isfinite(time))
+                or np.any(np.diff(time) <= 0)):
+            raise ValueError("Time arrays must be nonempty, finite and strictly increasing")
+    if energy.shape != tkin.shape or any(
+        values.shape != tdip.shape for values in (fdip, g10, g11, h11)
+    ):
+        raise ValueError("Each diagnostic must match its time array")
+    if not np.all(np.isfinite(energy) & (energy >= 0)):
+        raise ValueError("Raw kinetic energy must be finite and nonnegative")
+
+    xkin = 2 * Ek**(-1 / 3) * (Ek / Pm) * np.sqrt(energy)
+    x = np.interp(tdip, tkin, xkin, left=np.nan, right=np.nan)
+    keep = np.isfinite(x) & np.isfinite(fdip)
+    if time_window is not None:
+        start, stop = time_window
+        if not (np.isfinite(start) and np.isfinite(stop) and start < stop):
+            raise ValueError("time_window must contain increasing finite bounds")
+        keep &= (tdip >= start) & (tdip <= stop)
+
+    if max_gap is not None:
+        right = np.minimum(np.searchsorted(tkin, tdip), len(tkin) - 1)
+        left = np.maximum(right - 1, 0)
+        keep &= (tdip == tkin[right]) | (tkin[right] - tkin[left] <= max_gap)
+
+    # Only adjacent valid samples contribute time, including across restart seams.
+    intervals = np.diff(tdip)
+    valid_intervals = keep[:-1] & keep[1:]
+    if max_gap is not None:
+        valid_intervals &= intervals <= max_gap
+        # A kinetic gap can lie entirely between two retained dipole samples.
+        gap_starts = tkin[:-1][np.diff(tkin) > max_gap]
+        gap_ends = tkin[1:][np.diff(tkin) > max_gap]
+        valid_intervals &= (
+            np.searchsorted(gap_starts, tdip[1:], side="left")
+            == np.searchsorted(gap_ends, tdip[:-1], side="right")
+        )
+    half_dt = np.where(valid_intervals, intervals / 2, 0.0)
+    weights = np.zeros_like(tdip)
+    weights[:-1] += half_dt
+    weights[1:] += half_dt
+    if not np.any(keep):
+        raise ValueError("No valid dipolarity samples in the shared time window")
+
+    return PhaseSpaceData(
+        tdip[keep], x[keep], fdip[keep], g10[keep],
+        _compute_dipole_angle(g10[keep], g11[keep], h11[keep]), weights[keep]
+    )
+
+
+def load_phase_space(case_dir, *, time_window=None, max_gap=None):
+    """Read the kinetic energy and dipolarity outputs needed for phase space."""
+    from pathlib import Path
+
+    from .io import F_read_dipolarity, F_read_energyQCC, get_parameters
+    from .timeseries_utils import discover_run_folders
+
+    runs = sorted(discover_run_folders(case_dir), key=lambda path: int(Path(path).name[3:]))
+    if not runs:
+        raise FileNotFoundError(f"No numbered runs found under {case_dir}")
+
+    def read_series(filename, reader):
+        parts = []
+        last_time = -np.inf
+        for run in runs:
+            path = Path(run) / filename
+            if not path.is_file():
+                continue
+            time, *columns = reader(path)
+            if not np.all(np.isfinite(time)) or np.any(np.diff(time) <= 0):
+                raise ValueError(f"Times must be finite and strictly increasing in {path}")
+            new = time > last_time
+            if np.any(new):
+                parts.append(tuple(values[new] for values in (time, *columns)))
+                last_time = time[-1]
+        if not parts:
+            raise ValueError(f"No samples found for {filename} under {case_dir}")
+        return tuple(np.concatenate(columns) for columns in zip(*parts))
+
+    def read_kinetic(path):
+        _, time, total, _, _ = F_read_energyQCC(path)
+        return time, total
+
+    Ek, Pm, *_ = get_parameters(Path(runs[0]) / "parameters.cfg", "no")
+    tkin, kinetic_energy_raw = read_series("kinetic_energy.dat", read_kinetic)
+    tdip, fdip, g10, g11, h11 = read_series("magnetic_dipolarity.dat", F_read_dipolarity)
+    return compute_phase_space(
+        tkin, kinetic_energy_raw, tdip, fdip, g10, g11, h11,
+        Ek=Ek, Pm=Pm, time_window=time_window, max_gap=max_gap,
+    )
