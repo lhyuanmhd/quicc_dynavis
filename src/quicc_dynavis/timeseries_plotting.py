@@ -987,15 +987,18 @@ def populate_hydro_timeseries_figure(
 
 
 def plot_phase_space(cases, *, labels=None, color_by="density", bins=100,
-                     max_points=20_000, axes=None):
+                     max_points=20_000, axes=None, density_sigma=0.0):
     """Plot one PhaseSpaceData object or a sequence of cases on shared axes.
 
     color_by is "density", "g10", "tilt", or "time". Density uses every sample
     with positive time weight. Scatter plots select points across elapsed time
     and share a color scale across cases. Optionally supply one Axes per case.
+    density_sigma is the Gaussian smoothing width in histogram bins.
+    The default zero leaves the time-weighted histogram unchanged.
     Returns (figure, data axes).
     """
     from matplotlib.colors import Normalize
+    from scipy.ndimage import gaussian_filter
 
     from .timeseries_diagnostics import PhaseSpaceData
 
@@ -1016,6 +1019,8 @@ def plot_phase_space(cases, *, labels=None, color_by="density", bins=100,
     ymax = max(1.0, *(case.dipolarity.max() for case in cases))
 
     if color_by == "density":
+        if not np.isfinite(density_sigma) or density_sigma < 0:
+            raise ValueError("density_sigma must be finite and nonnegative")
         xedges = np.linspace(xmin, xmax, bins + 1)
         yedges = np.linspace(ymin, ymax, bins + 1)
         densities = []
@@ -1026,6 +1031,8 @@ def plot_phase_space(cases, *, labels=None, color_by="density", bins=100,
                 case.x, case.dipolarity, bins=(xedges, yedges),
                 weights=case.time_weights, density=True,
             )
+            if density_sigma > 0:
+                density = gaussian_filter(density, sigma=density_sigma, mode="reflect")
             densities.append(density)
         norm = Normalize(0, max(density.max() for density in densities))
         cmap, color_label = "viridis", "Time-weighted density"
