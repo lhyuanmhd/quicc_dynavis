@@ -23,9 +23,13 @@ PYTHONPATH="$REPO/src${PYTHONPATH:+:$PYTHONPATH}" \
 The default comparison checks $E=10^{-5}$, $q=0.5$, and $Ra=2.5\times10^4$.
 It reads kinetic and magnetic degree snapshots under the numbered run
 directories, weights them by elapsed time, and plots one pair of curves per
-case. The kinetic spectrum is multiplied by `E_eta = E / Pm` by default.
-Set `SCALE_KINETIC = False` for raw QuICC spectral values. The PDF is saved
-to `OUTPUT`, relative to the working directory.
+case. The velocity panel uses the raw QuICC kinetic spectrum without an
+`E_eta` multiplier. The magnetic panel uses the same averaging and raw
+energy scale as before. Set `INERTIA_FREE_CASE` to the transferred case
+directory to overlay its spectra as black dashed curves. Include
+`parameters.cfg` in the first numbered run and set `INERTIA_FREE_WINDOW`
+in the script if needed. The PDF is saved to `OUTPUT`, relative to the
+working directory.
 
 ## Plot instantaneous dipolarity against inertia
 
