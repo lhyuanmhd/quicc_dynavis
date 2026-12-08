@@ -86,3 +86,26 @@ different configuration file.
 The CMB color limits are symmetric about zero and default to the 95th
 percentile of absolute radial field. Use `--br-percentile 90` for more
 contrast or `--br-percentile 100` to show the full range.
+
+### Compare snapshots across an inertia sweep
+
+Use [plot_inertia_sweep.py](snapshots/plot_inertia_sweep.py) to plot CMB radial
+magnetic field, equatorial radial velocity, and equatorial advection scaled
+by the magnetic Ekman number. Columns are sorted by the ratio of
+volume-weighted RMS inertia to RMS Coriolis. Each row shares a color scale.
+
+With the plotting environment active, collect the slices from the snapshot
+NPZs. Each NPZ should contain `u_dot_grad_u_magnitude`, and its parent run
+should contain `parameters.cfg`.
+
+```bash
+export PYTHONPATH="$REPO/src${PYTHONPATH:+:$PYTHONPATH}"
+python "$REPO/scripts/cscs/snapshots/plot_inertia_sweep.py" collect \
+    /path/to/first/vis_fields_0000.npz /path/to/second/vis_fields_0000.npz \
+    > snapshot_slices.npz
+python "$REPO/scripts/cscs/snapshots/plot_inertia_sweep.py" plot \
+    snapshot_slices.npz inertia_sweep.png
+```
+
+You can transfer the small `snapshot_slices.npz` bundle and run the plotting
+step locally.
