@@ -60,6 +60,7 @@ def render(cases, output):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.colors import Normalize, PowerNorm
+    from matplotlib.patches import Circle, PathPatch
 
     cases.sort(key=lambda case: case["ratio"])
     fig = plt.figure(figsize=(3.0 * len(cases) + 0.75, 8.7), layout="constrained")
@@ -68,9 +69,9 @@ def render(cases, output):
         height_ratios=[0.62, 1, 1],
     )
     for row, (key, label, cmap) in enumerate((
-        ("br", r"CMB $B_r$", "PuOr"),
-        ("ur", r"Equatorial $u_r$", "RdBu_r"),
-        ("advection", r"Equatorial $E_\eta |(\mathbf{u}\cdot\nabla)\mathbf{u}|$", "magma"),
+        ("br", r"$B_r$", "PuOr"),
+        ("ur", r"$u_r$", "RdBu_r"),
+        ("advection", r"$E_\eta |(\mathbf{u}\cdot\nabla)\mathbf{u}|$", "magma"),
     )):
         vmax = np.quantile(np.concatenate([np.abs(case[key]).ravel() for case in cases]), .99)
         # Keep one scale per row while preserving detail at low inertia.
@@ -83,9 +84,15 @@ def render(cases, output):
                 theta_edges = cell_edges(case["theta"], 0, np.pi)
                 # Center the periodic seam on the Mollweide boundary.
                 lon_edges = np.linspace(-np.pi, np.pi, len(phi) + 1)
-                image = ax.pcolormesh(lon_edges, np.pi / 2 - theta_edges, case[key], cmap=cmap, norm=norm)
+                image = ax.pcolormesh(lon_edges, np.pi / 2 - theta_edges, case[key], cmap=cmap, norm=norm, rasterized=True)
+                outline = PathPatch(
+                    ax.patch.get_path(), transform=ax.patch.get_transform(),
+                    fill=False, edgecolor="black", linewidth=0.7, clip_on=False,
+                )
+                coefficient, exponent = f"{case['ek'] / case['pm']:.2e}".split("e")
+                ekman_label = rf"{float(coefficient):g}\times10^{{{int(exponent)}}}"
                 ax.set_title(
-                    rf"$Pm={case['pm']:g}, Pr={case['pr']:g}$" + "\n"
+                    rf"$E_\eta={ekman_label}$" + "\n"
                     + rf"$I/C={case['ratio']:.2g}$, $B_{{r,\mathrm{{rms}}}}={case['br_rms']:.2g}$",
                     fontsize=11, pad=10,
                 )
@@ -93,8 +100,13 @@ def render(cases, output):
                 radii = cell_edges(case["r"], 0, case["r"][-1])
                 x = radii[:, None] * np.cos(phi_edges)
                 y = radii[:, None] * np.sin(phi_edges)
-                image = ax.pcolormesh(x, y, case[key], cmap=cmap, norm=norm)
+                image = ax.pcolormesh(x, y, case[key], cmap=cmap, norm=norm, rasterized=True)
                 ax.set_aspect("equal")
+                outline = Circle(
+                    (0, 0), radii[-1], fill=False, edgecolor="black",
+                    linewidth=0.7, clip_on=False,
+                )
+            ax.add_patch(outline)
             ax.set_axis_off()
             if col == 0:
                 ax.text(-.045, .5, label, transform=ax.transAxes, rotation=90,

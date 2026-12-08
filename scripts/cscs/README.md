@@ -104,7 +104,7 @@ python "$REPO/scripts/cscs/snapshots/plot_inertia_sweep.py" collect \
     /path/to/first/vis_fields_0000.npz /path/to/second/vis_fields_0000.npz \
     > snapshot_slices.npz
 python "$REPO/scripts/cscs/snapshots/plot_inertia_sweep.py" plot \
-    snapshot_slices.npz inertia_sweep.png
+    snapshot_slices.npz inertia_sweep.pdf
 ```
 
 You can transfer the small `snapshot_slices.npz` bundle and run the plotting
