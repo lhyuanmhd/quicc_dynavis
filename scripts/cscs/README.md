@@ -78,4 +78,7 @@ PYTHONPATH="$REPO/src${PYTHONPATH:+:$PYTHONPATH}" \
 ```
 
 This writes one PDF each for equatorial radial velocity, CMB radial magnetic
-field, and equatorial advective acceleration magnitude.
+field, and equatorial advective acceleration magnitude. Each filename
+includes E, Ra, Pm, and Pr from the run’s `parameters.cfg`, followed by
+the run and visualization identifiers. Use `--parameters` to select a
+different configuration file.

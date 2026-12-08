@@ -9,10 +9,24 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from quicc_dynavis import fields_snapshot
+from quicc_dynavis.io import get_parameters
 
 
-def plot_separate(npz: Path, output_dir: Path):
+def plot_separate(npz: Path, output_dir: Path, parameters: Path | None = None):
     """Write one PDF per field for the selected visualization snapshot."""
+    run_dir = npz.parent.parent
+    if parameters is None:
+        parameters = run_dir / "parameters.cfg"
+        if not parameters.is_file():
+            parameters = npz.parent / "parameters.cfg"
+    ek, pm, pr, _, ra, _, _ = get_parameters(parameters, "no")
+    values = {"E": ek, "Ra": ra, "Pm": pm, "Pr": pr}
+    missing = [key for key, value in values.items() if not np.isfinite(value) or value == 0]
+    if missing:
+        raise ValueError(f"Missing or invalid {', '.join(missing)} in {parameters}")
+    label = "_".join(f"{key}{value:.15g}" for key, value in values.items())
+    prefix = f"{label}_{run_dir.name}_{npz.parent.name}"
+
     with np.load(npz) as data:
         inertia = "u_dot_grad_u_magnitude"
         if inertia not in data:
@@ -27,7 +41,6 @@ def plot_separate(npz: Path, output_dir: Path):
             "B_r": data["B_r"][order],
         }
         output_dir.mkdir(parents=True, exist_ok=True)
-        prefix = f"{npz.parent.parent.name}_{npz.parent.name}"
 
         for field, suffix in (("u_r", "ur_equatorial"), (inertia, "udotgradu_equatorial")):
             fig, ax = plt.subplots(figsize=(6, 6))
@@ -63,5 +76,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("npz", type=Path, help="Path to vis_fields_0000.npz")
     parser.add_argument("--out-dir", type=Path, default=Path("figures"))
+    parser.add_argument("--parameters", type=Path, help="Override the run parameters.cfg")
     args = parser.parse_args()
-    plot_separate(args.npz.resolve(), args.out_dir)
+    plot_separate(args.npz.resolve(), args.out_dir, args.parameters)
