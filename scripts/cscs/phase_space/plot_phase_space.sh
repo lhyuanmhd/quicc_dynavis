@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Default to the current case directory and accept an optional title.
-REPO="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
+REPO="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)"
 CASE="${CASE:-$PWD}"
 LABEL="${1:-Dipolar}"
 export MPLBACKEND=Agg

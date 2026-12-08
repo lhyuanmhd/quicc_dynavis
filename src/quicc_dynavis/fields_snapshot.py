@@ -61,7 +61,7 @@ field_latex = {
     "helicity_magnitude": r"\left|\mathbf{u}\cdot(\nabla\times\mathbf{u})\right|",
 
     # nonlinear advection
-    #"u_dot_grad_u_magnitude": r"\left|E_\eta \mathbf{u}\cdot\nabla\mathbf{u}\right|",
+    "u_dot_grad_u_magnitude": r"\left|(\mathbf{u}\cdot\nabla)\mathbf{u}\right|",
     
     #coriolis
     #"coriolis_magnitude": r"\left|\hat{z} \times \mathbf{u}\right|", 

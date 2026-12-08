@@ -5,19 +5,19 @@ checkout. The commands below work from a Daint shell.
 
 ```bash
 source ~/.venvs/plotenv/bin/activate
-REPO=/capstor/scratch/cscs/lyuan/quicc_dynavis
+export REPO=/ritom/scratch/cscs/lyuan/quicc_dynavis
 ```
 
 ## Compare time-averaged degree spectra
 
-Edit `CASES` in [compare_degree_spectra.py](compare_degree_spectra.py). Each
+Edit `CASES` in [compare_degree_spectra.py](spectra/compare_degree_spectra.py). Each
 entry specifies a case directory containing `runs/` and a start and stop
 time. Use `None` for an available endpoint. Set the start time from the
 time series if the comparison should cover only the saturated state.
 
 ```bash
 PYTHONPATH="$REPO/src${PYTHONPATH:+:$PYTHONPATH}" \
-    python "$REPO/scripts/cscs/compare_degree_spectra.py"
+    python "$REPO/scripts/cscs/spectra/compare_degree_spectra.py"
 ```
 
 The default comparison checks $E=10^{-5}$, $q=0.5$, and $Ra=2.5\times10^4$.
@@ -38,7 +38,7 @@ Pass the panel title as the first argument. The default title is `Dipolar`.
 
 ```bash
 cd /path/to/case
-bash "$REPO/scripts/cscs/plot_phase_space.sh" "Intermittent"
+bash "$REPO/scripts/cscs/phase_space/plot_phase_space.sh" "Intermittent"
 ```
 
 The script drops the first 1% of aligned samples, recalculates elapsed-time
@@ -46,3 +46,36 @@ weights, and plots the unsmoothed density in $(RoE^{-1/3}, f_{\mathrm{dip}})$
 with horizontal display limits of 0.1–0.5. The PDF is saved in
 `phase_space/` under the case directory and its name includes `E`, `Pm`,
 `Pr`, and `Ra`.
+
+## Extract and plot visualization snapshots
+
+On Daint, activate the plotting environment and run from the case directory
+containing `runs/`.
+
+```bash
+uenv run --view=default prgenv-gnu/26.3:v1 -- bash
+source ~/.venvs/plotenv/bin/activate
+export REPO=/ritom/scratch/cscs/lyuan/quicc_dynavis
+cd /path/to/case
+bash "$REPO/scripts/cscs/snapshots/postprocess_visu.sh" runs/run001/visu_0105
+bash "$REPO/scripts/cscs/snapshots/viz.sh" --snapshots --missing
+```
+
+The extractor writes `vis_fields_0000.npz` next to `visState0000.hdf5`.
+The plotter saves PDFs in the case's `figures/` directory. To select a
+single snapshot, add `--run 001 --visu 0105` to the plotting command.
+
+### Separate equatorial and CMB plots
+
+From the case directory, use `--force` once to refresh an older NPZ with
+the grid-based, unscaled magnitude of the advective acceleration.
+
+```bash
+visu=runs/run001/visu_0105
+bash "$REPO/scripts/cscs/snapshots/postprocess_visu.sh" --force "$visu"
+PYTHONPATH="$REPO/src${PYTHONPATH:+:$PYTHONPATH}" \
+    python "$REPO/scripts/cscs/snapshots/plot_separate.py" "$visu/vis_fields_0000.npz"
+```
+
+This writes one PDF each for equatorial radial velocity, CMB radial magnetic
+field, and equatorial advective acceleration magnitude.

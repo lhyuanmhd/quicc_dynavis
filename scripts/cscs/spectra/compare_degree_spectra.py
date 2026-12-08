@@ -30,12 +30,20 @@ CASES = [
     (ROOT / "Pm_0.5_Pr_1/Ra2.5e4/stfPm1", 0, 10),
 ]
 
-# Set INERTIA_FREE_CASE to the transferred case directory containing runs/.
-# Its averaging window can differ from the finite-inertia windows.
-INERTIA_FREE_CASE = os.environ.get("INERTIA_FREE_CASE")
+# Use the transferred CSCS case when available, or override its location.
+DEFAULT_INERTIA_FREE_CASE = Path(
+    "/ritom/scratch/cscs/lyuan/Inertia_free_dynamo/Fixed_flux/E1e-5/"
+    "q_0.5/Ra2.5e4/stfE1e-5q0.5R1.5e4"
+)
+INERTIA_FREE_CASE = os.environ.get(
+    "INERTIA_FREE_CASE",
+    str(DEFAULT_INERTIA_FREE_CASE) if DEFAULT_INERTIA_FREE_CASE.is_dir() else "",
+)
 INERTIA_FREE_WINDOW = (0, 10)
 
 OUTPUT = Path("degree_spectra_velocity_E1e-5_q0.5_Ra2.5e4.pdf")
+if INERTIA_FREE_CASE:
+    OUTPUT = OUTPUT.with_stem(f"{OUTPUT.stem}_with_IF")
 
 
 def average_degree_spectrum(runs, field, start, stop):
@@ -118,7 +126,10 @@ def main():
         ax.set_title(title, loc="left")
         ax.set_xlabel(r"$\ell$")
         ax.set_ylabel("Spectrum")
-    axes[1].legend(frameon=False)
+    axes[1].legend(
+        loc="lower left", frameon=False, fontsize=9,
+        labelspacing=0.35, handlelength=2.2,
+    )
     fig.savefig(OUTPUT)
     print(f"Saved {OUTPUT.resolve()}")
 
