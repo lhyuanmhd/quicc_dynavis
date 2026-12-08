@@ -12,8 +12,13 @@ from quicc_dynavis import fields_snapshot
 from quicc_dynavis.io import get_parameters
 
 
-def plot_separate(npz: Path, output_dir: Path, parameters: Path | None = None):
+def plot_separate(
+    npz: Path, output_dir: Path, parameters: Path | None = None,
+    *, br_percentile: float = 95.0,
+):
     """Write one PDF per field for the selected visualization snapshot."""
+    if not 0 < br_percentile <= 100:
+        raise ValueError("br_percentile must be in (0, 100].")
     run_dir = npz.parent.parent
     if parameters is None:
         parameters = run_dir / "parameters.cfg"
@@ -61,10 +66,17 @@ def plot_separate(npz: Path, output_dir: Path, parameters: Path | None = None):
             plt.close(fig)
             print(output)
 
+        shell = cmb["B_r"][-1]
+        magnitudes = np.abs(shell[np.isfinite(shell)])
+        if not magnitudes.size:
+            raise ValueError("The outermost B_r shell has no finite values.")
+        br_limit = np.percentile(magnitudes, br_percentile) or magnitudes.max() or 1.0
+
         fig = plt.figure(figsize=(8, 4.5))
         ax = fig.add_subplot(projection="mollweide")
         fields_snapshot.plot_cmb(
-            str(npz.parent), cmb, "B_r", ax=ax, at_r=cmb["r"][-1]
+            str(npz.parent), cmb, "B_r", ax=ax, at_r=cmb["r"][-1],
+            vmin=-br_limit, vmax=br_limit,
         )
         output = output_dir / f"{prefix}_Br_CMB.pdf"
         fig.savefig(output, dpi=180, bbox_inches="tight")
@@ -77,5 +89,11 @@ if __name__ == "__main__":
     parser.add_argument("npz", type=Path, help="Path to vis_fields_0000.npz")
     parser.add_argument("--out-dir", type=Path, default=Path("figures"))
     parser.add_argument("--parameters", type=Path, help="Override the run parameters.cfg")
+    parser.add_argument(
+        "--br-percentile", type=float, default=95.0,
+        help="Percentile of absolute CMB B_r for the symmetric color limits (default: 95)",
+    )
     args = parser.parse_args()
-    plot_separate(args.npz.resolve(), args.out_dir, args.parameters)
+    if not 0 < args.br_percentile <= 100:
+        parser.error("--br-percentile must be in (0, 100].")
+    plot_separate(args.npz.resolve(), args.out_dir, args.parameters, br_percentile=args.br_percentile)

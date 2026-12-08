@@ -82,3 +82,7 @@ field, and equatorial advective acceleration magnitude. Each filename
 includes E, Ra, Pm, and Pr from the run’s `parameters.cfg`, followed by
 the run and visualization identifiers. Use `--parameters` to select a
 different configuration file.
+
+The CMB color limits are symmetric about zero and default to the 95th
+percentile of absolute radial field. Use `--br-percentile 90` for more
+contrast or `--br-percentile 100` to show the full range.
