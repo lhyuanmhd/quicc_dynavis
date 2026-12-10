@@ -110,7 +110,7 @@ def render(cases, output):
             ax.set_axis_off()
             if col == 0:
                 ax.text(-.045, .5, label, transform=ax.transAxes, rotation=90,
-                        ha="right", va="center", fontsize=11)
+                        ha="right", va="center", fontsize=22)
         fig.colorbar(image, cax=fig.add_subplot(grid[row, -1]), extend="max" if row == 2 else "both")
     fig.savefig(output, dpi=300)
     plt.close(fig)
