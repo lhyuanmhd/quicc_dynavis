@@ -921,74 +921,53 @@ def read_single_spectrum(folderpath, spec_type="kinetic", which="last"):
 
     return l, m, ltot, ltor, lpol, mtot, mtor, mpol, time
 
-def avgSpectra_new(folderpath,spec_type,start_time,stop_time):
-    """
-    Averaging kinetic or magnetic spectra in time
-    Note: this reads BOTH l and m (degree AND order)
-    
-    Args:
-    ---------
-    folderpath= Path to all the runfolders (only works in my ordering)
-    spec_type= flag for the type oof spectra either 'magnetic' or 'kinetic'
-    start_time= from what time on 
-    stop_time= unitl ehen shall the average be calcualted 
-            --> use something extrem if average to the end (say 100 or so)
+def _average_spectrum(folderpath, pattern, start_time, stop_time, *, skipna):
+    """Align each component on modes present in every selected snapshot."""
+    components = ([], [], [])
+    found = False
+    for path, _, files in sorted(os.walk(folderpath)):
+        if not fnmatch.fnmatch(path, "*run*"):
+            continue
+        for name in fnmatch.filter(files, pattern):
+            found = True
+            filename = os.path.join(path, name)
+            modes, total, tor, pol, time = read_spectra(filename)
+            if not start_time < time < stop_time:
+                continue
+            index = pd.Index(modes)
+            if not index.is_unique or not np.isfinite(modes).all():
+                raise ValueError(f"Invalid or duplicate mode in {filename}")
+            for series, values in zip(components, (total, tor, pol)):
+                if values is not None:
+                    series.append(pd.Series(values, index=index))
 
-    Returns:
-    ---------
-    l: spherical harmonic degree l  (magnetic or kinetic)
-    l: spherical harmonic order m  (magnetic or kinetic)
-    ltot: total energy at l (magnetic or kinetic)
-    ltor: toroidal energy at l(magnetic or kinetic)
-    lpol: poloidal energy at l (magnetic or kinetic)
-    mtot: total energy in at m(magnetic or kinetic)
-    mtor: toroidal energy at m(magnetic or kinetic)
-    mpol: poloidal energy at m(magnetic or kinetic)
- 
-    """
-    indexList=['_m*','_l*']
-    for h in range(0,2):
-        pattern=spec_type+indexList[h]
-        FileList=[]
-        for path, subdirs, files in sorted(os.walk(folderpath)):
-            if fnmatch.fnmatch(path, '*run*'):
-            #if fnmatch(path,'*run*'):
-                for name in files:
-                    if fnmatch.fnmatch(name, pattern):
-                        FileList.append(os.path.join(path, name))
-        #print('FileList') 
-        #print(len(FileList))   
-        lm,lmtot,lmtor,lmpol,time = read_spectra(FileList[-1])
-        df_lmtot = pd.DataFrame()
-        df_lmtor = pd.DataFrame()
-        df_lmpol = pd.DataFrame()
+    if not found:
+        raise FileNotFoundError(f"No files matching '{pattern}' under {folderpath}")
+    if not components[0]:
+        raise ValueError(f"No spectra for {pattern} in ({start_time}, {stop_time})")
 
-        #print('Start reading data:')
-        for i in range(0,len(FileList)):
-            lm,lmtot,lmtor,lmpol,time = read_spectra(FileList[i])
-            #print('shapes of read spectra:')
-            #print(FileList[i])
-            #print(np.shape(lmtot))
-            if (time > start_time) & (time < stop_time):
-                dum_lmtot = pd.DataFrame(lmtot)
-                dum_lmtor = pd.DataFrame(lmtor)
-                dum_lmpol = pd.DataFrame(lmpol)
-                df_lmtot= pd.concat([df_lmtot, dum_lmtot],axis=1)
-                df_lmtor= pd.concat([df_lmtor, dum_lmtor],axis=1)
-                df_lmpol= pd.concat([df_lmpol, dum_lmpol],axis=1)
-        if h == 0:
-            m=lm+1
-            mtot =  df_lmtot.mean(axis=1)
-            mtor =  df_lmtor.mean(axis=1)
-            mpol =  df_lmpol.mean(axis=1)
-        elif h==1:
-            l=lm
-            ltot =  df_lmtot.mean(axis=1)
-            ltor =  df_lmtor.mean(axis=1)
-            lpol =  df_lmpol.mean(axis=1)
-            
+    averages = []
+    for series in components:
+        if not series:  # Temperature has only total energy.
+            averages.append(None)
+            continue
+        aligned = pd.concat(series, axis=1, join="inner").sort_index()
+        if aligned.empty:
+            raise ValueError(f"No common modes for {pattern} in ({start_time}, {stop_time})")
+        averages.append(aligned.mean(axis=1, skipna=skipna))
+    modes = averages[0].index.to_numpy()
+    return modes, *(a.reset_index(drop=True) if a is not None else None for a in averages)
 
-    return(l,m,ltot,ltor,lpol,mtot,mtor,mpol)
+
+def avgSpectra_new(folderpath, spec_type, start_time, stop_time):
+    """Average l and m independently, retaining the m+1 plotting convention."""
+    l, ltot, ltor, lpol = _average_spectrum(
+        folderpath, f"{spec_type}_l*", start_time, stop_time, skipna=True
+    )
+    m, mtot, mtor, mpol = _average_spectrum(
+        folderpath, f"{spec_type}_m*", start_time, stop_time, skipna=True
+    )
+    return l, m + 1, ltot, ltor, lpol, mtot, mtor, mpol
 
 
 # TODO:  read_field_snapshot()
@@ -1148,84 +1127,7 @@ def avg_l_spectrum(
         Time-averaged poloidal spectrum.
     """
 
-    pattern = f"{spec_type}_l*"
-
-    file_list = []
-
-    for path, subdirs, files in sorted(
-        os.walk(folderpath)
-    ):
-        if fnmatch.fnmatch(path, "*run*"):
-            for name in files:
-                if fnmatch.fnmatch(
-                    name,
-                    pattern,
-                ):
-                    file_list.append(
-                        os.path.join(
-                            path,
-                            name,
-                        )
-                    )
-
-    if not file_list:
-        raise FileNotFoundError(
-            f"No files matching "
-            f"'{pattern}' found under "
-            f"{folderpath}"
-        )
-
-    spectra_tot = []
-    spectra_tor = []
-    spectra_pol = []
-
-    l = None
-
-    for filename in file_list:
-        (
-            l_i,
-            ltot,
-            ltor,
-            lpol,
-            time,
-        ) = read_spectra(filename)
-
-        if (
-            time > start_time
-            and time < stop_time
-        ):
-            if l is None:
-                l = l_i
-
-            spectra_tot.append(ltot)
-            spectra_tor.append(ltor)
-            spectra_pol.append(lpol)
-
-    if not spectra_tot:
-        raise ValueError(
-            "No spectra found in averaging "
-            f"interval [{start_time}, "
-            f"{stop_time}]."
-        )
-
-    ltot_avg = np.mean(
-        np.asarray(spectra_tot),
-        axis=0,
+    result = _average_spectrum(
+        folderpath, f"{spec_type}_l*", start_time, stop_time, skipna=False
     )
-
-    ltor_avg = np.mean(
-        np.asarray(spectra_tor),
-        axis=0,
-    )
-
-    lpol_avg = np.mean(
-        np.asarray(spectra_pol),
-        axis=0,
-    )
-
-    return (
-        np.asarray(l),
-        ltot_avg,
-        ltor_avg,
-        lpol_avg,
-    )
+    return tuple(np.asarray(a) if a is not None else None for a in result)
