@@ -18,7 +18,7 @@ For the plotting library alone, use `python -m pip install -e .`.
 
 ## Run one case
 
-Start with a writable copy of your data. Set `QUICC_CASE` to the **parent of run0**. In the example below it is the directory named `case01`. Use an Ekman directory such as `E1e-5` for the shared diagnostics table.
+Start with a writable copy of your data. Set `case` in the first notebook cell to the **parent of run0**. In the example below it is the directory named `case01`. Use an Ekman directory such as `E1e-5` for the shared diagnostics table.
 
 ```text
 E1e-5/
@@ -35,14 +35,19 @@ E1e-5/
     └── run1/    (optional continuation)
 ```
 
-Replace the example path below, then launch Jupyter from the repository root.
+Launch Jupyter from the repository root.
 
 ```bash
-export QUICC_CASE="$HOME/data/E1e-5/case01"
 python -m jupyterlab
 ```
 
-Open [examples/demo.ipynb](examples/demo.ipynb) and run the cells in order. You can also edit the case path in the first cell.
+Open [examples/demo.ipynb](examples/demo.ipynb) and replace the example path in the first code cell with your simulation directory. Then run the cells in order.
+
+```python
+case = Path("/path/to/data/E1e-5/case01")
+```
+
+Use an absolute path. The notebook creates the figures directory for you.
 
 1. **Time series** — Inspect the energies, dipolarity and dipole angle. Check whether the initial transient has ended. The built-in energy averages skip the first 30% of samples. Check that this cut suits your run.
 2. **Spectra** — Compare the kinetic and magnetic tails in degree and order. The example selects the last filenames in sorted order. Check the plotted times, especially for restarts. Temperature spectra are optional.
@@ -56,10 +61,13 @@ Use an extracted NPZ with one-dimensional r, theta and phi arrays and fields ind
 
 ```bash
 python /path/to/quicc_dynavis/utils/extract_fields.py
-export QUICC_FIELDS="$PWD/vis_fields.npz"
 ```
 
-Return to the repository root and start Jupyter in the same shell, or set the snapshot path in the notebook.
+In the field notebooks, edit the first code cell. In the demo, edit the optional final cell. The demo skips this plot if the file is missing.
+
+```python
+snapshot = Path("/path/to/vis_fields.npz")
+```
 
 | Notebook | Required fields | Result |
 | --- | --- | --- |
@@ -69,6 +77,6 @@ Return to the repository root and start Jupyter in the same shell, or set the sn
 
 ## Troubleshooting
 
-- **Missing run0** — This version reads `run0/parameters.cfg` directly. For a layout such as `runs/run000`, use a separate working directory with the first run copied into `run0` and point QUICC_CASE at that working directory.
+- **Missing run0** — This version reads `run0/parameters.cfg` directly. For a layout such as `runs/run000`, use a separate working directory with the first run copied into `run0` and point `case` at that working directory.
 - **Missing Ek folder** — Include a directory named like `E1e-5` in the resolved case path.
 - **Import error** — Check the notebook kernel with `import sys; print(sys.executable)` and select the environment used for installation.
