@@ -346,7 +346,7 @@ def plot_timeseries(folderFile, save_dir, show=True, xlim=None, ylim=None):
     #     ax5.legend()
 
     #save figure
-    Ek,Ra,q = input_params_from_path(folderFile)
+    Ek,q,Ra = input_params_from_path(folderFile)
 
     save_path = os.path.join(save_dir, f'Ek_{Ek}_q{q}_Ra{Ra}_timeseries.png')
     plt.savefig(save_path, dpi=270)
